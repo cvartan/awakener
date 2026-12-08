@@ -3,10 +3,11 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 	"net"
 	"os"
 	"strconv"
+
+	"github.com/cvartan/awakener/pkg/logger"
 )
 
 type Listener struct {
@@ -14,6 +15,7 @@ type Listener struct {
 }
 
 func (l *Listener) Listen(ctx context.Context, udpPort int) error {
+	log := logger.New(LogLevel, "listener")
 
 	addr, err := net.ResolveUDPAddr("udp", fmt.Sprintf(":%s", strconv.Itoa(udpPort)))
 	if err != nil {
@@ -29,39 +31,39 @@ func (l *Listener) Listen(ctx context.Context, udpPort int) error {
 	buf := make([]byte, 4096)
 
 	go func() {
-		log.Printf("start listening on port %d", udpPort)
+		log.Info(fmt.Sprintf("start listening on port %d", udpPort))
 
 		for {
 			n, raddr, err := conn.ReadFromUDP(buf)
 			if err != nil {
-				log.Printf("reading error from socket: %v", err)
+				log.Info(fmt.Sprintf("reading error from socket: %v", err))
 				continue
 			}
 
-			log.Printf("got data from address %s %d bytes", raddr, n)
+			log.Info(fmt.Sprintf("got data from address %s %d bytes", raddr, n))
 			mac, err := ExtractMacAddress(buf[:n])
 			if err != nil {
-				log.Printf("can't get mac address with error: %v", err)
+				log.Error(fmt.Errorf("can't get mac address with error: %v", err))
 				continue
 			}
 
-			log.Printf("got mac-address: %s", mac)
+			log.Info(fmt.Sprintf("got mac-address: %s", mac))
 
 			if launcher, ok := l.Launchers.VMLaunchers[mac]; ok {
-				log.Printf("found vm: %s", launcher.VMId)
+				log.Info(fmt.Sprintf("found vm: %s", launcher.VMId))
 				err := launcher.Start(ctx)
 				if err != nil {
-					log.Printf("start vm %s with error: %v", launcher.VMId, err)
+					log.Error(fmt.Errorf("start vm %s with error: %v", launcher.VMId, err))
 					continue
 				}
-
-				log.Printf("vm id %s is started", launcher.VMId)
 			}
 
 		}
 	}()
 
 	<-ctx.Done()
+
+	log.Info("listener is done!")
 
 	os.Exit(0)
 
