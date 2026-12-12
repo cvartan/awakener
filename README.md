@@ -14,3 +14,13 @@ bash -c 'wakeonlan {MAC_ADDRESS} && while ! timeout 1 bash -c "</dev/tcp/{VM_IP}
 , где:
 - {MAC_ADDRESS} - mac-адрес виртуальной машины
 - {VM_IP} - ip-адрес виртуальной машины (или полное сетевое имя)
+
+Формат файла с перечнем виртуальных машин
+```json
+[
+    {
+        "mac": "MAC_ADDRESS",
+        "vmid": "Virtual machine ID"
+    }
+]
+```
